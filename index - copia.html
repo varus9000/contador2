@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Temporizadores Múltiples</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #2c3e50 0%, #bdc3c7 100%);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        .timers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 30px;
+            max-width: 1200px;
+            width: 100%;
+        }
+        .timer-container {
+            position: relative;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 10px 35px rgba(0,0,0,0.15);
+            transition: transform 0.3s ease;
+        }
+        .timer-container:hover { transform: translateY(-5px); }
+
+        /* Números grandes al lado */
+        .timer-number {
+            position: absolute;
+            top: -20px;
+            left: -20px;
+            font-size: 3em;
+            font-weight: bold;
+            color: inherit; /* Hereda color de la caja */
+            text-shadow: 0 0 15px rgba(255,255,255,0.6), 0 4px 10px rgba(0,0,0,0.3);
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: glow 2s infinite alternate;
+        }
+        @keyframes glow { from { text-shadow: 0 0 10px rgba(255,255,255,0.4); } to { text-shadow: 0 0 20px rgba(255,255,255,0.8); } }
+
+        /* Switches */
+        .switches {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .switch-btn {
+            padding: 8px 16px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            animation: none;
+        }
+        .switch-btn.off {
+            background: #bdc3c7;
+            color: #333;
+        }
+        .switch-btn.on {
+            background: linear-gradient(145deg, #fff, #eee);
+            color: #000;
+            box-shadow: 0 0 15px rgba(255,255,255,0.8);
+            animation: pulse-switch 1.5s infinite;
+        }
+        @keyframes pulse-switch { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+        h2 { font-size: 1.4em; margin-bottom: 10px; color: inherit; }
+        .timer-display { font-size: 3em; font-weight: bold; margin: 15px 0; color: inherit; animation: bounce 0.6s infinite alternate; }
+        @keyframes bounce { from { transform: scale(1); } to { transform: scale(1.03); } }
+        .overtime { color: #ff4757; font-size: 1.1em; display: none; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.7; transform:scale(1.05)} }
+
+        .progress-container {
+            position: relative; width: 100%; height: 18px;
+            background: rgba(255,255,255,0.2); border-radius: 10px;
+            border: 2px solid rgba(255,255,255,0.5); overflow: hidden;
+            margin: 20px 0;
+        }
+        .progress-bar { height: 100%; width: 100%; transition: width 0.5s ease; }
+        .progress-text {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+            color: #fff; font-weight: bold; display: none;
+        }
+        .labels { display: flex; justify-content: space-between; color: #fff; font-size: 0.75em; margin-top: 5px; }
+
+        button {
+            background: linear-gradient(145deg, #fff, #ddd);
+            border: none; border-radius: 30px; padding: 12px 25px;
+            font-size: 1em; color: #333; cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.25); }
+
+        /* Colores por caja */
+        #timer1 { border: 2px solid #3498db; color: #3498db; }
+        #timer1 .progress-bar { background: linear-gradient(to right, #3498db, #2980b9); }
+        #timer1 h2, #timer1 .timer-display { color: #3498db; }
+        #timer1 .timer-number { color: #3498db; }
+
+        #timer2 { border: 2px solid #2ecc71; color: #2ecc71; }
+        #timer2 .progress-bar { background: linear-gradient(to right, #2ecc71, #27ae60); }
+        #timer2 h2, #timer2 .timer-display { color: #2ecc71; }
+        #timer2 .timer-number { color: #2ecc71; }
+
+        #timer3 { border: 2px solid #9b59b6; color: #9b59b6; }
+        #timer3 .progress-bar { background: linear-gradient(to right, #9b59b6, #8e44ad); }
+        #timer3 h2, #timer3 .timer-display { color: #9b59b6; }
+        #timer3 .timer-number { color: #9b59b6; }
+
+        #timer4 { border: 2px solid #f39c12; color: #f39c12; }
+        #timer4 .progress-bar { background: linear-gradient(to right, #f39c12, #e67e22); }
+        #timer4 h2, #timer4 .timer-display { color: #f39c12; }
+        #timer4 .timer-number { color: #f39c12; }
+
+        #timer5 { border: 2px solid #e74c3c; color: #e74c3c; }
+        #timer5 .progress-bar { background: linear-gradient(to right, #e74c3c, #c0392b); }
+        #timer5 h2, #timer5 .timer-display { color: #e74c3c; }
+        #timer5 .timer-number { color: #e74c3c; }
+
+        #timer6 { border: 2px solid #1abc9c; color: #1abc9c; }
+        #timer6 .progress-bar { background: linear-gradient(to right, #1abc9c, #16a085); }
+        #timer6 h2, #timer6 .timer-display { color: #1abc9c; }
+        #timer6 .timer-number { color: #1abc9c; }
+
+        /* Modo overtime por caja */
+        .overtime-mode .overtime { display: block; }
+        .overtime-mode .progress-bar { width: 0% !important; background: #ff4757 !important; }
+        .overtime-mode .progress-text { display: block; }
+
+        @media (max-width: 600px) {
+            .timer-container { padding: 20px; }
+            .timer-display { font-size: 2.5em; }
+            .switches { flex-wrap: wrap; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <h1 style="font-size: 2.5em; margin-bottom: 40px; text-shadow: 0 2px 10px rgba(0,0,0,0.3);">Sistema de Temporizadores Múltiples</h1>
+    <div class="timers-grid">
+        <!-- Temporizador 1 -->
+        <div class="timer-container" id="timer1">
+            <div class="timer-number">1</div>
+            <div class="switches">
+                <div class="switch-btn off" onclick="setThreshold(1, 8)">8h</div>
+                <div class="switch-btn on" onclick="setThreshold(1, 12)">12h</div>
+                <div class="switch-btn off" onclick="setThreshold(1, 24)">24h</div>
+            </div>
+            <h2 id="title1">Contando (12 horas)</h2>
+            <div id="display1" class="timer-display">00:00:00</div>
+            <div id="overtime1" class="overtime">¡Ya es hora!</div>
+            <div class="progress-container">
+                <div id="bar1" class="progress-bar"></div>
+                <div id="text1" class="progress-text">¡Ya es hora!</div>
+            </div>
+            <div id="labels1" class="labels">
+                <span>12</span><span>9</span><span>6</span><span>3</span><span>0</span>
+            </div>
+            <button onclick="startTimer(1)">Iniciar / Resetear</button>
+        </div>
+
+        <!-- Temporizador 2 -->
+        <div class="timer-container" id="timer2">
+            <div class="timer-number">2</div>
+            <div class="switches">
+                <div class="switch-btn off" onclick="setThreshold(2, 8)">8h</div>
+                <div class="switch-btn on" onclick="setThreshold(2, 12)">12h</div>
+                <div class="switch-btn off" onclick="setThreshold(2, 24)">24h</div>
+            </div>
+            <h2 id="title2">Contando (12 horas)</h2>
+            <div id="display2" class="timer-display">00:00:00</div>
+            <div id="overtime2" class="overtime">¡Ya es hora!</div>
+            <div class="progress-container">
+                <div id="bar2" class="progress-bar"></div>
+                <div id="text2" class="progress-text">¡Ya es hora!</div>
+            </div>
+            <div id="labels2" class="labels">
+                <span>12</span><span>9</span><span>6</span><span>3</span><span>0</span>
+            </div>
+            <button onclick="startTimer(2)">Iniciar / Resetear</button>
+        </div>
+
+        <!-- Temporizador 3 -->
+        <div class="timer-container" id="timer3">
+            <div class="timer-number">3</div>
+            <div class="switches">
+                <div class="switch-btn off" onclick="setThreshold(3, 8)">8h</div>
+                <div class="switch-btn on" onclick="setThreshold(3, 12)">12h</div>
+                <div class="switch-btn off" onclick="setThreshold(3, 24)">24h</div>
+            </div>
+            <h2 id="title3">Contando (12 horas)</h2>
+            <div id="display3" class="timer-display">00:00:00</div>
+            <div id="overtime3" class="overtime">¡Ya es hora!</div>
+            <div class="progress-container">
+                <div id="bar3" class="progress-bar"></div>
+                <div id="text3" class="progress-text">¡Ya es hora!</div>
+            </div>
+            <div id="labels3" class="labels">
+                <span>12</span><span>9</span><span>6</span><span>3</span><span>0</span>
+            </div>
+            <button onclick="startTimer(3)">Iniciar / Resetear</button>
+        </div>
+
+        <!-- Temporizador 4 -->
+        <div class="timer-container" id="timer4">
+            <div class="timer-number">4</div>
+            <div class="switches">
+                <div class="switch-btn off" onclick="setThreshold(4, 8)">8h</div>
+                <div class="switch-btn on" onclick="setThreshold(4, 12)">12h</div>
+                <div class="switch-btn off" onclick="setThreshold(4, 24)">24h</div>
+            </div>
+            <h2 id="title4">Contando (12 horas)</h2>
+            <div id="display4" class="timer-display">00:00:00</div>
+            <div id="overtime4" class="overtime">¡Ya es hora!</div>
+            <div class="progress-container">
+                <div id="bar4" class="progress-bar"></div>
+                <div id="text4" class="progress-text">¡Ya es hora!</div>
+            </div>
+            <div id="labels4" class="labels">
+                <span>12</span><span>9</span><span>6</span><span>3</span><span>0</span>
+            </div>
+            <button onclick="startTimer(4)">Iniciar / Resetear</button>
+        </div>
+
+        <!-- Temporizador 5 -->
+        <div class="timer-container" id="timer5">
+            <div class="timer-number">5</div>
+            <div class="switches">
+                <div class="switch-btn off" onclick="setThreshold(5, 8)">8h</div>
+                <div class="switch-btn on" onclick="setThreshold(5, 12)">12h</div>
+                <div class="switch-btn off" onclick="setThreshold(5, 24)">24h</div>
+            </div>
+            <h2 id="title5">Contando (12 horas)</h2>
+            <div id="display5" class="timer-display">00:00:00</div>
+            <div id="overtime5" class="overtime">¡Ya es hora!</div>
+            <div class="progress-container">
+                <div id="bar5" class="progress-bar"></div>
+                <div id="text5" class="progress-text">¡Ya es hora!</div>
+            </div>
+            <div id="labels5" class="labels">
+                <span>12</span><span>9</span><span>6</span><span>3</span><span>0</span>
+            </div>
+            <button onclick="startTimer(5)">Iniciar / Resetear</button>
+        </div>
+
+        <!-- Temporizador 6 -->
+        <div class="timer-container" id="timer6">
+            <div class="timer-number">6</div>
+            <div class="switches">
+                <div class="switch-btn off" onclick="setThreshold(6, 8)">8h</div>
+                <div class="switch-btn on" onclick="setThreshold(6, 12)">12h</div>
+                <div class="switch-btn off" onclick="setThreshold(6, 24)">24h</div>
+            </div>
+            <h2 id="title6">Contando (12 horas)</h2>
+            <div id="display6" class="timer-display">00:00:00</div>
+            <div id="overtime6" class="overtime">¡Ya es hora!</div>
+            <div class="progress-container">
+                <div id="bar6" class="progress-bar"></div>
+                <div id="text6" class="progress-text">¡Ya es hora!</div>
+            </div>
+            <div id="labels6" class="labels">
+                <span>12</span><span>9</span><span>6</span><span>3</span><span>0</span>
+            </div>
+            <button onclick="startTimer(6)">Iniciar / Resetear</button>
+        </div>
+    </div>
+
+    <script>
+        const timers = Array.from({length: 6}, (_, i) => i + 1);
+        const intervals = {};
+        const states = timers.map(id => ({
+            startTime: localStorage.getItem(`startTime${id}`) ? parseInt(localStorage.getItem(`startTime${id}`)) : null,
+            thresholdHours: localStorage.getItem(`threshold${id}`) ? parseInt(localStorage.getItem(`threshold${id}`)) : 12,
+            thresholdMs: 12 * 3600000
+        }));
+
+        function updateLabels(id, hours) {
+            const labels = document.getElementById(`labels${id}`);
+            const steps = hours / 4;
+            labels.innerHTML = `
+                <span>${hours}</span>
+                <span>${hours - steps}</span>
+                <span>${hours - 2 * steps}</span>
+                <span>${hours - 3 * steps}</span>
+                <span>0</span>
+            `;
+        }
+
+        function setThreshold(id, hours) {
+            states[id-1].thresholdHours = hours;
+            states[id-1].thresholdMs = hours * 3600000;
+            localStorage.setItem(`threshold${id}`, hours);
+            document.getElementById(`title${id}`).textContent = `Contando (${hours} horas)`;
+
+            // Actualizar switches
+            const switches = document.querySelectorAll(`#timer${id} .switch-btn`);
+            switches.forEach(btn => {
+                btn.classList.toggle('on', parseInt(btn.textContent) === hours);
+                btn.classList.toggle('off', parseInt(btn.textContent) !== hours);
+            });
+
+            // Actualizar labels
+            updateLabels(id, hours);
+
+            // Si ya está corriendo, ajustar barra
+            if (states[id-1].startTime) updateTimer(id);
+        }
+
+        function updateTimer(id) {
+            const state = states[id-1];
+            if (!state.startTime) return;
+
+            const elapsed = Date.now() - state.startTime;
+            const h = String(Math.floor(elapsed / 3600000)).padStart(2, '0');
+            const m = String(Math.floor((elapsed % 3600000) / 60000)).padStart(2, '0');
+            const s = String(Math.floor((elapsed % 60000) / 1000)).padStart(2, '0');
+            document.getElementById(`display${id}`).textContent = `${h}:${m}:${s}`;
+
+            const container = document.getElementById(`timer${id}`);
+            const bar = document.getElementById(`bar${id}`);
+            const text = document.getElementById(`text${id}`);
+            const overtime = document.getElementById(`overtime${id}`);
+
+            if (elapsed >= state.thresholdMs) {
+                container.classList.add('overtime-mode');
+                overtime.style.display = 'block';
+                bar.style.width = '0%';
+                text.style.display = 'block';
+            } else {
+                container.classList.remove('overtime-mode');
+                overtime.style.display = 'none';
+                text.style.display = 'none';
+                const progress = ((state.thresholdMs - elapsed) / state.thresholdMs) * 100;
+                bar.style.width = `${progress}%`;
+            }
+        }
+
+        function startTimer(id) {
+            const state = states[id-1];
+            state.startTime = Date.now();
+            localStorage.setItem(`startTime${id}`, state.startTime);
+            clearInterval(intervals[id]);
+            intervals[id] = setInterval(() => updateTimer(id), 1000);
+            updateTimer(id);
+            document.getElementById(`bar${id}`).style.width = '100%';
+            document.getElementById(`timer${id}`).classList.remove('overtime-mode');
+        }
+
+        // Inicializar cada temporizador
+        timers.forEach(id => {
+            const hours = states[id-1].thresholdHours;
+            setThreshold(id, hours); // Configura switches y labels iniciales
+            if (states[id-1].startTime) {
+                intervals[id] = setInterval(() => updateTimer(id), 1000);
+                updateTimer(id);
+            }
+        });
+    </script>
+</body>
+</html>
